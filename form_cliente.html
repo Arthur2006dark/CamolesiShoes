@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Estoque de Sapatos</title>
+    <link rel="stylesheet" href="cliente.css">
+</head>
+<body>
+
+    <!-- TELA DE LOGIN -->
+    <div id="loginPage" class="auth-container">
+        <div class="auth-box">
+            <h2>Login</h2>
+            
+            <input type="text" id="loginUsername" placeholder="Usuário">
+            <input type="password" id="loginPassword" placeholder="Senha">
+            <button class="btn btn-primary" onclick="handleLogin()">Entrar</button>
+            <button class="btn btn-secondary" onclick="showRegisterPage()">Criar Conta</button>
+            <button class="btn btn-back" ><a href="menu.html">VOLTAR PARA MENU</a></button>
+
+            <p id="loginError" class="hidden" style="color: red; margin-top: 10px;">Usuário ou senha inválidos.</p>
+        </div>
+    </div>
+
+    <!-- TELA DE REGISTRO -->
+    <div id="registerPage" class="auth-container hidden">
+        <div class="auth-box">
+            <h2>Criar Conta</h2>
+            <input type="text" id="registerUsername" placeholder="Nome de Usuário" required>
+            <input type="password" id="registerPassword" placeholder="Senha" required>
+            <button class="btn btn-primary" onclick="handleRegister()">Registrar</button>
+            <button class="btn btn-secondary" onclick="showLoginPage()">Voltar para Login</button>
+            <p id="registerError" class="hidden" style="color: red; margin-top: 10px;">Erro no registro.</p>
+        </div>
+    </div>
+
+    <!-- TELA PRINCIPAL (CRUD) - Apenas Admin vê -->
+    <div id="adminPage" class="container hidden">
+        <div class="permission-info">
+            Usuário Logado: <strong id="userStatusAdmin"></strong>
+            <button class="btn btn-danger" onclick="logout()" style="float: right;">Sair</button>
+        </div>
+        <h1>Gerenciamento de Estoque (Admin)</h1>
+        <h2>Adicionar Produto</h2>
+        <form id="add-product-form">
+            <input type="text" id="productName" placeholder="Nome do Tênis" required>
+            <input type="text" id="productCategory" placeholder="Categoria" required>
+            <input type="number" id="productPrice" placeholder="Preço" step="0.01" required>
+            <!-- Campo para adicionar o link da página de especificação -->
+            <input type="text" id="productLink" placeholder="Link (ex: nike.html)" required>
+            <input type="number" id="productQuantity" placeholder="Quantidade" required>
+            <button type="submit" class="btn btn-primary">Adicionar Produto</button>
+        </form>
+        <h2>Lista de Produtos</h2>
+        <!-- Campo de busca para Admin -->
+        <div class="search-box">
+            <input type="text" id="searchInputAdmin" onkeyup="filterTable('Admin')" placeholder="Buscar na tabela (nome, categoria...)">
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>Categoria</th>
+                    <th class="align-right">Preço (R$)</th>
+                    <th class="align-right">Quantidade</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody id="productTableBodyAdmin"></tbody>
+        </table>
+    </div>
+    
+    <!-- TELA DO USUÁRIO COM TABELA SOMENTE LEITURA -->
+    <div id="userPage" class="container hidden">
+        <div class="permission-info">
+            Usuário Logado: <strong id="userStatusUser"></strong>
+            <button class="btn btn-danger" onclick="logout()" style="float: right;">Sair</button>
+        </div>
+        <h1>Visualização de Estoque (Cliente/Usuário)</h1>
+        <p>Você pode visualizar os itens disponíveis e clicar nos nomes para mais detalhes.</p>
+        <!-- Campo de busca para Usuário -->
+        <div class="search-box">
+            <input type="text" id="searchInputUser" onkeyup="filterTable('User')" placeholder="Buscar na tabela (nome, categoria...)">
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>Categoria</th>
+                    <th class="align-right">Preço (R$)</th>
+                    <th class="align-right">Quantidade</th>
+                </tr>
+            </thead>
+            <tbody id="productTableBodyUser"></tbody>
+        </table>
+    </div>
+
+
+    <script>
+        // --- Simulação de Banco de Dados de Usuários ---
+        let usersDB = [
+            { username: 'camolesi', password: '123', isAdmin: true, displayName: 'Administrador' },
+            { username: 'user', password: '123', isAdmin: false, displayName: 'Cliente/Vendedor' }
+        ];
+
+        // --- Simulação de Banco de Dados de Produtos (Seus dados) ---
+        let products = [
+            { id: 1, name: "TÊNIS", category: "esportivo", price: 450.00, quantity: 570, link: "nike.html" },
+            { id: 2, name: "SAPATO SOCIAL", category: "casual", price: 300.00, quantity: 120, link: "sapato.html" },
+            { id: 3, name: "SANDALIA VERAO", category: "casual", price: 120.00, quantity: 600, link: "sandalia.html" },
+            { id: 4, name: "CHUTEIRA", category: "esportivo", price: 1500.00, quantity: 300, link: "chuteira.html" },
+            { id: 5, name: "BOTINA", category: "geral", price: 450.00, quantity: 3000, link: "botina.html" },
+            { id: 6, name: "COTURNO", category: "geral", price: 299.90, quantity: 300, link: "coturno.html" },
+            { id: 7, name: "BOTA", category: "geral", price: 350.90, quantity: 1500, link: "bota.html" },
+            { id: 8, name: "CHINELO", category: "geral", price: 149.90, quantity: 4500, link: "chinelo.html" },
+            { id: 9, name: "SAPATÊNIS", category: "casual", price: 270.90, quantity: 1800, link: "sapatenis.html" },
+        ];
+        let nextProductId = 10; 
+
+        let IS_ADMIN = false;
+        let currentUser = '';
+
+        // --- Funções de Navegação e Autenticação ---
+        function showLoginPage() {
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('registerPage').classList.add('hidden');
+            document.getElementById('adminPage').classList.add('hidden');
+            document.getElementById('userPage').classList.add('hidden');
+        }
+        function showRegisterPage() {
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('registerPage').classList.remove('hidden');
+        }
+        function showPage() {
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('registerPage').classList.add('hidden');
+            if (IS_ADMIN) {
+                document.getElementById('adminPage').classList.remove('hidden');
+                document.getElementById('userPage').classList.add('hidden');
+                document.getElementById('userStatusAdmin').textContent = `${currentUser} (Admin)`;
+                renderAdminTable();
+            } else {
+                document.getElementById('adminPage').classList.add('hidden');
+                document.getElementById('userPage').classList.remove('hidden');
+                document.getElementById('userStatusUser').textContent = `${currentUser} (User)`;
+                renderUserTable();
+            }
+            document.getElementById('searchInputAdmin').value = '';
+            document.getElementById('searchInputUser').value = '';
+        }
+        function logout() {
+            IS_ADMIN = false;
+            currentUser = '';
+            showLoginPage();
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('loginError').classList.add('hidden');
+        }
+        function handleLogin() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            const errorElement = document.getElementById('loginError');
+            errorElement.classList.add('hidden');
+            const userFound = usersDB.find(user => user.username === username && user.password === password);
+            if (userFound) {
+                IS_ADMIN = userFound.isAdmin;
+                currentUser = userFound.displayName;
+                showPage();
+            } else {
+                errorElement.textContent = "Usuário ou senha inválidos.";
+                errorElement.classList.remove('hidden');
+            }
+        }
+        function handleRegister() {
+            const username = document.getElementById('registerUsername').value;
+            const password = document.getElementById('registerPassword').value;
+            const errorElement = document.getElementById('registerError');
+            errorElement.classList.add('hidden');
+            const userExists = usersDB.some(user => user.username === username);
+            if (userExists) {
+                 errorElement.textContent = "Nome de usuário já existe.";
+                 errorElement.classList.remove('hidden');
+            } else if (username && password) {
+                usersDB.push({ username, password, isAdmin: false, displayName: username });
+                alert(`Usuário ${username} registrado com sucesso! Faça login agora.`);
+                showLoginPage();
+            } else {
+                errorElement.textContent = "Por favor, preencha todos os campos.";
+                errorElement.classList.remove('hidden');
+            }
+        }
+        
+        // --- Funções do CRUD e Renderização de Tabelas ---
+
+        // Renderiza a tabela para o Admin (com botões de ação e links)
+        function renderAdminTable() {
+            const tbody = document.getElementById('productTableBodyAdmin');
+            tbody.innerHTML = '';
+            products.forEach(product => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><a href="${product.link || '#'}">${product.name}</a></td>
+                    <td>${product.category}</td>
+                    <td class="align-right">${product.price.toFixed(2).replace('.', ',')}</td>
+                    <td class="align-right">${product.quantity}</td>
+                    <td>
+                        <button class="btn btn-secondary" onclick="editProduct(${product.id})">Editar</button>
+                        <button class="btn btn-danger" onclick="deleteProduct(${product.id})">Excluir</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        
+        // Renderiza a tabela para o Usuário/Cliente (somente leitura e links)
+        function renderUserTable() {
+            const tbody = document.getElementById('productTableBodyUser');
+            tbody.innerHTML = '';
+            products.forEach(product => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><a href="${product.link || '#'}">${product.name}</a></td>
+                    <td>${product.category}</td>
+                    <td class="align-right">${product.price.toFixed(2).replace('.', ',')}</td>
+                    <td class="align-right">${product.quantity}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Event listener para o formulário de adicionar produto (Admin)
+        document.getElementById('add-product-form').addEventListener('submit', function(event) {
+            event.preventDefault(); 
+            const name = document.getElementById('productName').value;
+            const category = document.getElementById('productCategory').value;
+            const price = parseFloat(document.getElementById('productPrice').value);
+            const quantity = parseInt(document.getElementById('productQuantity').value);
+            const link = document.getElementById('productLink').value; 
+
+            products.push({ id: nextProductId++, name, category, price, quantity, link });
+
+            renderAdminTable(); 
+            renderUserTable();  
+            this.reset();
+        });
+
+        // Função de exclusão de produto (Admin)
+        function deleteProduct(productId) {
+            products = products.filter(p => p.id !== productId);
+            renderAdminTable();
+            renderUserTable();
+        }
+
+        // Função de edição de produto (Admin)
+        function editProduct(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+            const newName = prompt("Editar Nome:", product.name);
+            const newCategory = prompt("Editar Categoria:", product.category);
+            const newPrice = prompt("Editar Preço:", product.price);
+            const newQuantity = prompt("Editar Quantidade:", product.quantity);
+            const newLink = prompt("Editar Link:", product.link);
+
+            if (newName !== null && newCategory !== null && newPrice !== null && newQuantity !== null && newLink !== null) {
+                product.name = newName;
+                product.category = newCategory;
+                product.price = parseFloat(newPrice) || product.price;
+                product.quantity = parseInt(newQuantity) || product.quantity;
+                product.link = newLink;
+                renderAdminTable();
+                renderUserTable();
+            }
+        }
+        
+        // Função de Busca/Filtro
+        function filterTable(userType) {
+            const inputId = (userType === 'Admin') ? 'searchInputAdmin' : 'searchInputUser';
+            const tableBodyId = (userType === 'Admin') ? 'productTableBodyAdmin' : 'productTableBodyUser';
+            const input = document.getElementById(inputId);
+            const filter = input.value.toLowerCase();
+            const tbody = document.getElementById(tableBodyId);
+            const tr = tbody.getElementsByTagName('tr');
+
+            for (let i = 0; i < tr.length; i++) {
+                const tds = tr[i].getElementsByTagName('td');
+                let foundMatch = false;
+                for (let j = 0; j < 4; j++) { // Busca nas 4 primeiras colunas
+                    const td = tds[j];
+                    if (td && td.textContent.toLowerCase().indexOf(filter) > -1) {
+                        foundMatch = true;
+                        break; 
+                    }
+                }
+                tr[i].style.display = foundMatch ? "" : "none";
+            }
+        }
+
+    </script>
+
+</body>
+</html>

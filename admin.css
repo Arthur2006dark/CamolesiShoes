@@ -1,0 +1,40 @@
+        /* (Seus estilos anteriores permanecem os mesmos) */
+        /* ... estilos anteriores ... */
+        /* --- Estilos Gerais --- */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
+        .container { max-width: 900px; margin: auto; padding: 20px; }
+        h1, h2, h3 { color: #333; }
+        .hidden { display: none !important; }
+        .align-right { text-align: right; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background-color: #fff; border-radius: 8px; overflow: hidden; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #007bff; color: white; }
+        tbody tr:nth-child(even) { background-color: #f9f9f9; }
+        .btn { padding: 8px 12px; border: none; cursor: pointer; border-radius: 4px; margin-right: 5px; margin-top: 10px; }
+        .btn-primary { background-color: #28a745; color: white; }
+        .btn-secondary { background-color: #0265f0; color: white; }
+        .btn-danger { background-color: #dc3545; color: white; }
+        .btn-back { background-color: #ff0000; color: rgb(255, 255, 255); }
+        input, select { padding: 10px; margin-bottom: 10px; box-sizing: border-box; width: 100%; border: 1px solid #ccc; border-radius: 4px; }
+        .auth-container { display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #333; }
+        .auth-box { background: white; padding: 40px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); width: 300px;}
+        .auth-box button { width: 100%; }
+        .permission-info { padding: 10px; background-color: #e9ecef; border-radius: 4px; overflow: auto; }
+        .search-box { margin-bottom: 15px; }
+        .modal { display: none; position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); justify-content: center; align-items: center; }
+        .modal-content { background-color: #fefefe; padding: 20px; border-radius: 8px; width: 80%; max-width: 500px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .close-btn { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close-btn:hover, .close-btn:focus { color: black; text-decoration: none; }
+        .move-form { background-color: #fff; padding: 20px; border-radius: 8px; margin-top: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .permission-denied { text-align: center; padding: 50px; background-color: #fff; margin-top: 50px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .permission-denied h1 { color: #dc3545; }
+        #productError { color: #dc3545; background-color: #f8d7da; border: 1px solid #f5c6cb; padding: 10px; border-radius: 4px; margin-bottom: 15px; }
+        
+        /* NOVO ESTILO PARA O RELATÓRIO DE AGRUPAMENTO */
+        #summaryReport {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+

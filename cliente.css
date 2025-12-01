@@ -1,0 +1,40 @@
+        /* --- Estilos Gerais --- */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f4; margin: 0; padding: 0; }
+        .container { max-width: 900px; margin: auto; padding: 20px; }
+        h1, h2 { color: #333; }
+        .hidden { display: none !important; } /* Garante que elementos com esta classe fiquem escondidos */
+
+        /* --- Estilos da Tabela --- */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background-color: #fff; border-radius: 8px; overflow: hidden; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #007bff; color: white; }
+        tbody tr:nth-child(even) { background-color: #f9f9f9; }
+        .align-right { text-align: right; }
+        
+        /* --- Estilos dos Botões e Inputs --- */
+        .btn { padding: 8px 12px; border: none; cursor: pointer; border-radius: 4px; margin-right: 5px; margin-top: 10px; }
+        .btn-primary { background-color: #28a745; color: white; }
+        .btn-secondary { background-color: #0265f0; color: white; }
+        .btn-danger { background-color: #dc3545; color: white; }
+        .btn-back { background-color: #ff0000; color: rgb(255, 255, 255); }
+        input[type="text"], input[type="password"], input[type="number"] { padding: 10px; margin-bottom: 10px; box-sizing: border-box; width: 100%; border: 1px solid #ccc; border-radius: 4px; }
+        
+        /* Estilo dos Formulários de Autenticação */
+        .auth-container {
+            display: flex; justify-content: center; align-items: center; height: 100vh;
+            background-color: #333;
+        }
+        .auth-box { background: white; padding: 40px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); width: 300px;}
+        .auth-box button { width: 100%; }
+        
+        .permission-info {
+            padding: 10px; background-color: #e9ecef; border-radius: 4px; overflow: auto;
+        }
+
+        /* Campo de busca */
+        .search-box { margin-bottom: 15px; }
+        #searchInputAdmin, #searchInputUser {
+            width: calc(100% - 22px);
+            font-size: 16px;
+        }
+    

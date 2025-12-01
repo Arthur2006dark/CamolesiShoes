@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Integrado de Estoque de Sapatos</title>
+    <link rel="stylesheet" href="admin.css">
+   
+</head>
+<body>
+
+    <!-- TELA DE LOGIN (Container de altura total) -->
+    <div id="loginPage" class="auth-container">
+        <div class="auth-box">
+            <h2>Login</h2>
+            <p style="font-size: 0.8em;">ADMIN: </p>
+            <input type="text" id="loginUsername" placeholder="Usuário">
+            <input type="password" id="loginPassword" placeholder="Senha">
+            <button class="btn btn-primary" onclick="handleLogin()">Entrar</button>
+            <button class="btn btn-back" ><a href="menu.html">VOLTAR PARA MENU</a></button>
+            <p id="loginError" class="hidden" style="color: red; margin-top: 10px;">Usuário ou senha inválidos.</p>
+        </div>
+    </div>
+
+    <!-- TELA PRINCIPAL (CRUD) - Admin (HIDDEN inicialmente) -->
+    <div id="adminPage" class="container hidden">
+        <div class="permission-info">
+            Usuário Logado: <strong id="userStatusAdmin"></strong>
+            <button class="btn btn-danger" onclick="logout()" style="float: right;">Sair</button>
+        </div>
+        <h1>Gerenciamento de Estoque (Admin)</h1>
+
+        <!-- NOVO: Relatório de Agrupamento -->
+        <div id="summaryReport">
+            <!-- Conteúdo gerado via JS -->
+            Carregando resumo de estoque...
+        </div>
+
+        <!-- SEÇÃO DE MOVIMENTAÇÃO -->
+        <div class="move-form">
+            <h3>Registrar Movimentação de Estoque</h3>
+            <select id="moveProductId">
+                <option value="">Selecione o Produto</option>
+            </select>
+            <select id="moveType">
+                <option value="entrada">Entrada</option>
+                <option value="saida">Saída</option>
+            </select>
+            <input type="number" id="moveQuantity" placeholder="Quantidade" min="1" required>
+            <button class="btn btn-secondary" onclick="registerMovement()">Registrar Movimento</button>
+        </div>
+        
+        <h2>Adicionar Novo Produto</h2>
+        <form id="add-product-form">
+            <div id="productError" class="hidden"></div> 
+            <input type="text" id="productName" placeholder="Nome do Tênis" required>
+            <input type="text" id="productCategory" placeholder="Categoria" required>
+            <input type="number" id="productPrice" placeholder="Preço" step="0.01" required>
+            <input type="text" id="productLink" placeholder="Link (ex: nike.html)" required>
+            <input type="number" id="productQuantity" placeholder="Quantidade Inicial" required>
+            <button type="submit" class="btn btn-primary">Adicionar Produto</button>
+        </form>
+        <h2>Lista de Produtos</h2>
+        <div class="search-box">
+            <input type="text" id="searchInputAdmin" onkeyup="filterTable('Admin')" placeholder="Buscar na tabela (nome, categoria...)">
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>Categoria</th>
+                    <th class="align-right">Preço (R$)</th>
+                    <th class="align-right">Quantidade</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody id="productTableBodyAdmin"></tbody>
+        </table>
+
+        <!-- TABELA DE HISTÓRICO DE MOVIMENTAÇÕES -->
+        <h3>Histórico de Movimentações</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Data/Hora</th>
+                    <th>Produto</th>
+                    <th>Tipo</th>
+                    <th>Quantidade</th>
+                </tr>
+            </thead>
+            <tbody id="movementHistoryBody">
+            </tbody>
+        </table>
+
+    </div>
+    
+    <!-- TELA DO USUÁRIO COM TABELA SOMENTE LEITURA (HIDDEN inicialmente) -->
+    <div id="userPage" class="container hidden">
+        <div class="permission-info">
+            Usuário Logado: <strong id="userStatusUser"></strong>
+            <button class="btn btn-danger" onclick="logout()" style="float: right;">Sair</button>
+        </div>
+        <h1>Visualização de Estoque (Usuário/Admin)</h1>
+        <p>Você pode visualizar os itens disponíveis e clicar nos nomes para mais detalhes.</p>
+        <div class="search-box">
+            <input type="text" id="searchInputUser" onkeyup="filterTable('User')" placeholder="Buscar na tabela (nome, categoria...)">
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>Categoria</th>
+                    <th class="align-right">Preço (R$)</th>
+                    <th class="align-right">Quantidade</th>
+                </tr>
+            </thead>
+            <tbody id="productTableBodyUser"></tbody>
+        </table>
+    </div>
+
+    <!-- TELA DE ACESSO NEGADO (HIDDEN inicialmente) -->
+    <div id="noPermissionPage" class="container hidden">
+        <div class="permission-denied">
+            <h1 id="permissionDeniedTitle">Acesso Negado</h1>
+            <p id="permissionDeniedMessage">Seu usuário não possui permissão para acessar esta funcionalidade administrativa.</p>
+            <button class="btn btn-secondary" onclick="logout()">Sair e Ir para Login</button>
+        </div>
+    </div>
+
+
+    <!-- MODAL DE EDIÇÃO -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h2>Editar Produto</h2>
+            <input type="hidden" id="editProductId">
+            <label for="editProductName">Nome:</label>
+            <input type="text" id="editProductName">
+            <label for="editProductCategory">Categoria:</label>
+            <input type="text" id="editProductCategory">
+            <label for="editProductPrice">Preço (R$):</label>
+            <input type="number" id="editProductPrice" step="0.01">
+            <label for="editProductQuantity">Quantidade:</label>
+            <input type="number" id="editProductQuantity">
+            <label for="editProductLink">Link:</label>
+            <input type="text" id="editProductLink">
+            <button class="btn btn-primary" onclick="saveEditedProduct()">Salvar Alterações</button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- Simulação de Banco de Dados de Usuários ---
+        let usersDB = [
+            { username: 'camolesi', password: '123', role: 'admin' }, 
+            { username: 'client', password: '123', role: 'user' }
+        ];
+
+        let currentUser = null;
+
+        // --- Simulação de Banco de Dados de Produtos ---
+        let products = [
+            { id: 1, name: "TÊNIS", category: "esportivo", price: 450.00, quantity: 570, link: "nike.html" },
+            { id: 2, name: "SAPATO SOCIAL", category: "casual", price: 300.00, quantity: 120, link: "sapato.html" },
+            { id: 3, name: "SANDALIA VERAO", category: "casual", price: 120.00, quantity: 600, link: "sandalia.html" },
+            { id: 4, name: "CHUTEIRA", category: "esportivo", price: 1500.00, quantity: 300, link: "chuteira.html" },
+            { id: 5, name: "BOTINA", category: "geral", price: 450.00, quantity: 3000, link: "botina.html" },
+            { id: 6, name: "COTURNO", category: "geral", price: 299.90, quantity: 300, link: "coturno.html" },
+            { id: 7, name: "BOTA", category: "geral", price: 350.90, quantity: 1500, link: "bota.html" },
+            { id: 8, name: "CHINELO", category: "geral", price: 149.90, quantity: 4500, link: "chinelo.html" },
+            { id: 9, name: "SAPATÊNIS", category: "casual", price: 270.90, quantity: 1800, link: "sapatenis.html" },
+        ];
+        let nextProductId = 4; 
+        
+        // --- Banco de Dados de Movimentações ---
+        let movements = [];
+
+         // Função utilitária para esconder todas as páginas de conteúdo
+        function hideAllPages() {
+            document.getElementById('loginPage').classList.remove('auth-container'); 
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('adminPage').classList.add('hidden');
+            document.getElementById('userPage').classList.add('hidden');
+            document.getElementById('noPermissionPage').classList.add('hidden');
+        }
+
+
+        // --- Funções de Autenticação e Navegação ---
+        function handleLogin() {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            const errorElement = document.getElementById('loginError');
+            errorElement.classList.add('hidden');
+            const user = usersDB.find(u => u.username === username && u.password === password);
+
+            if (user) {
+                currentUser = user;
+                hideAllPages(); 
+
+                if (currentUser.role === 'admin') {
+                    document.getElementById('adminPage').classList.remove('hidden');
+                    document.getElementById('userStatusAdmin').textContent = `${currentUser.username} (${currentUser.role})`;
+                    renderAdminTable();
+                    renderMovementHistory();
+                    generateSummaryReport(); // Chama o relatório agrupado
+                } else if (currentUser.role === 'user') {
+                    document.getElementById('noPermissionPage').classList.remove('hidden');
+                    document.getElementById('permissionDeniedTitle').textContent = "Acesso Restrito";
+                    document.getElementById('permissionDeniedMessage').innerHTML = `Olá, ${currentUser.username}. Você logou com sucesso, mas sua conta de cliente não tem permissão para acessar o sistema de estoque.`;
+                }
+            } else {
+                errorElement.textContent = 'Usuário ou senha inválidos.';
+                errorElement.classList.remove('hidden');
+            }
+        }
+        
+        function logout() {
+            currentUser = null;
+            hideAllPages();
+            document.getElementById('loginPage').classList.add('auth-container');
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+        }
+        
+        function showAdminPage() {
+            hideAllPages();
+            if (currentUser && currentUser.role === 'admin') {
+                document.getElementById('adminPage').classList.remove('hidden');
+                document.getElementById('userStatusAdmin').textContent = `${currentUser.username} (${currentUser.role})`;
+                renderAdminTable();
+                renderMovementHistory();
+                generateSummaryReport(); // Chama o relatório agrupado
+            } else {
+                document.getElementById('noPermissionPage').classList.remove('hidden');
+            }
+        }
+        
+        function showUserPage() {
+            hideAllPages();
+            document.getElementById('noPermissionPage').classList.remove('hidden');
+        }
+
+
+        // --- Funções de Renderização (Incluindo a chamada para o relatório) ---
+
+        function renderAdminTable() {
+            // ... (código existente para renderizar a tabela principal) ...
+            const tbody = document.getElementById('productTableBodyAdmin');
+            tbody.innerHTML = '';
+            products.forEach(product => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><a href="${product.link || '#'}">${product.name}</a></td>
+                    <td>${product.category}</td>
+                    <td class="align-right">${product.price.toFixed(2).replace('.', ',')}</td>
+                    <td class="align-right">${product.quantity}</td>
+                    <td>
+                        <button class="btn btn-secondary" onclick="openEditModal(${product.id})">Editar</button>
+                        <button class="btn btn-danger" onclick="deleteProduct(${product.id})">Excluir</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            populateMoveSelect();
+            generateSummaryReport(); // Atualiza o relatório sempre que a tabela principal muda
+        }
+        
+        // ... (renderUserTable, renderMovementHistory, populateMoveSelect, etc. inalteradas) ...
+
+        function renderUserTable() {
+            const tbody = document.getElementById('productTableBodyUser');
+            tbody.innerHTML = '';
+            products.forEach(product => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><a href="${product.link || '#'}">${product.name}</a></td>
+                    <td>${product.category}</td>
+                    <td class="align-right">${product.price.toFixed(2).replace('.', ',')}</td>
+                    <td class="align-right">${product.quantity}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        
+        function renderMovementHistory() {
+            const tbody = document.getElementById('movementHistoryBody');
+            tbody.innerHTML = '';
+            [...movements].reverse().forEach(move => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${new Date(move.timestamp).toLocaleString()}</td>
+                    <td>${move.productName}</td>
+                    <td>${move.type === 'entrada' ? 'Entrada (+)':'Saída (-)'}</td>
+                    <td>${move.quantity}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        
+        function populateMoveSelect() {
+            const select = document.getElementById('moveProductId');
+            select.innerHTML = '<option value="">Selecione o Produto</option>';
+            products.forEach(product => {
+                const option = document.createElement('option');
+                option.value = product.id;
+                option.textContent = `${product.name} (${product.quantity} em estoque)`;
+                select.appendChild(option);
+            });
+        }
+
+
+        // --- Função de Consulta de Agrupamento (NOVA FUNÇÃO) ---
+        function generateSummaryReport() {
+            const reportDiv = document.getElementById('summaryReport');
+            
+            // 1. Agrupar e somar usando Array.prototype.reduce()
+            const summary = products.reduce((accumulator, currentProduct) => {
+                const category = currentProduct.category.toUpperCase();
+                if (!accumulator[category]) {
+                    accumulator[category] = 0;
+                }
+                accumulator[category] += currentProduct.quantity;
+                return accumulator;
+            }, {}); // O acumulador começa como um objeto vazio {}
+
+            // 2. Gerar o HTML do relatório
+            let reportHTML = '<strong>Resumo por Categoria:</strong><br>';
+            for (const category in summary) {
+                reportHTML += `* ${category}: ${summary[category]} unidades<br>`;
+            }
+            
+            reportDiv.innerHTML = reportHTML;
+        }
+
+
+        // --- Funções de CRUD, Edição e Movimentação (Inalteradas) ---
+        // ... (todo o restante do código, incluindo listeners de formulário, validação, deleteProduct, etc. permanece o mesmo) ...
+
+        function validateProductForm(name, category, price, quantity) {
+            const errorDiv = document.getElementById('productError');
+            errorDiv.classList.add('hidden');
+            errorDiv.textContent = '';
+            if (!name.trim() || !category.trim()) { errorDiv.textContent = 'Nome e Categoria são obrigatórios.'; } 
+            else if (isNaN(price) || price <= 0) { errorDiv.textContent = 'O preço deve ser um número positivo.'; } 
+            else if (isNaN(quantity) || quantity < 0) { errorDiv.textContent = 'A quantidade inicial deve ser um número maior ou igual a zero.'; }
+            if (errorDiv.textContent) { errorDiv.classList.remove('hidden'); return false; }
+            return true;
+        }
+
+        document.getElementById('add-product-form').addEventListener('submit', function(event) {
+            event.preventDefault(); 
+            const name = document.getElementById('productName').value;
+            const category = document.getElementById('productCategory').value;
+            const price = parseFloat(document.getElementById('productPrice').value);
+            const link = document.getElementById('productLink').value;
+            const quantity = parseInt(document.getElementById('productQuantity').value);
+            if (!validateProductForm(name, category, price, quantity)) { return; }
+            const newProduct = { id: nextProductId++, name, category, price, quantity, link };
+            products.push(newProduct);
+            renderAdminTable(); // Isso chama generateSummaryReport() implicitamente agora
+            this.reset();
+            document.getElementById('productError').classList.add('hidden');
+        });
+        
+        function deleteProduct(productId) {
+            if (confirm('Tem certeza que deseja excluir este produto?')) {
+                products = products.filter(p => p.id !== productId);
+                renderAdminTable(); // Isso chama generateSummaryReport() implicitamente agora
+                renderUserTable();
+            }
+        }
+
+        function openEditModal(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+            document.getElementById('editProductId').value = product.id;
+            document.getElementById('editProductName').value = product.name;
+            document.getElementById('editProductCategory').value = product.category;
+            document.getElementById('editProductPrice').value = product.price;
+            document.getElementById('editProductQuantity').value = product.quantity;
+            document.getElementById('editProductLink').value = product.link;
+            document.getElementById('editModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        function saveEditedProduct() {
+            const id = parseInt(document.getElementById('editProductId').value);
+            const name = document.getElementById('editProductName').value;
+            const category = document.getElementById('editProductCategory').value;
+            const price = parseFloat(document.getElementById('editProductPrice').value);
+            const quantity = parseInt(document.getElementById('editProductQuantity').value);
+            const link = document.getElementById('editProductLink').value;
+            const productIndex = products.findIndex(p => p.id === id);
+            if (productIndex !== -1) {
+                products[productIndex] = { id, name, category, price, quantity, link };
+                renderAdminTable(); // Isso chama generateSummaryReport() implicitamente agora
+                renderUserTable();
+                closeModal();
+            }
+        }
+
+        function registerMovement() {
+            const productId = document.getElementById('moveProductId').value;
+            const moveType = document.getElementById('moveType').value;
+            const moveQuantity = parseInt(document.getElementById('moveQuantity').value);
+            if (!productId || isNaN(moveQuantity) || moveQuantity <= 0) { alert("Por favor, selecione um produto e insira uma quantidade válida."); return; }
+            const productIndex = products.findIndex(p => p.id == productId);
+            if (productIndex === -1) return;
+            if (moveType === 'saida') {
+                if (products[productIndex].quantity >= moveQuantity) { products[productIndex].quantity -= moveQuantity; } 
+                else { alert("Estoque insuficiente para esta saída."); return; }
+            } else if (moveType === 'entrada') { products[productIndex].quantity += moveQuantity; }
+            movements.push({ timestamp: new Date().toISOString(), productId: parseInt(productId), productName: products[productIndex].name, type: moveType, quantity: moveQuantity });
+            renderAdminTable(); // Isso chama generateSummaryReport() implicitamente agora
+            renderUserTable();
+            renderMovementHistory();
+            document.getElementById('moveProductId').value = '';
+            document.getElementById('moveQuantity').value = '';
+        }
+
+        function filterTable(role) {
+            const inputId = role === 'Admin' ? 'searchInputAdmin' : 'searchInputUser';
+            const tableBodyId = role === 'Admin' ? 'productTableBodyAdmin' : 'productTableBodyUser';
+            const input = document.getElementById(inputId);
+            const filter = input.value.toUpperCase();
+            const tbody = document.getElementById(tableBodyId);
+            const trs = tbody.getElementsByTagName('tr');
+            for (let i = 0; i < trs.length; i++) {
+                const tdName = trs[i].getElementsByTagName('td');
+                const tdCategory = trs[i].getElementsByTagName('td');
+                if (tdName && tdCategory) {
+                    const textValueName = tdName.textContent || tdName.innerText;
+                    const textValueCategory = tdCategory.textContent || tdCategory.innerText;
+                    if (textValueName.toUpperCase().indexOf(filter) > -1 || textValueCategory.toUpperCase().indexOf(filter) > -1) { trs[i].style.display = ""; } 
+                    else { trs[i].style.display = "none"; }
+                }       
+            }
+        }
+
+    </script>
+
+</body>
+</html>
